@@ -1,4 +1,4 @@
-name: Build APK
+name: Build PS5 Monitor (payload + APK)
 on:
   push:
   workflow_dispatch:
@@ -6,27 +6,55 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Estrai zip
+
+      - name: Estrai gli zip (ognuno nella sua cartella)
         run: |
-          for z in *.zip; do [ -f "$z" ] && unzip -o "$z" -d src || true; done
-          D=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -n1)")
-          echo "PROG=$D" >> $GITHUB_ENV
+          for z in *.zip; do [ -f "$z" ] && unzip -o -q "$z" -d "src/${z%.zip}" || true; done
+          M=$(find . -name main.c -not -path './.git/*' | head -n1)
+          G=$(find . -name settings.gradle -not -path './.git/*' | head -n1)
+          echo "PAYLOAD=$( [ -n "$M" ] && dirname "$M" )" >> $GITHUB_ENV
+          echo "APP=$( [ -n "$G" ] && dirname "$G" )" >> $GITHUB_ENV
+          mkdir -p out
+
+      # ---------- PAYLOAD PS5 ----------
+      - name: Installa SDK PS5
+        if: env.PAYLOAD != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-15 lld-15 unzip
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo unzip -q -d /opt ps5-payload-sdk.zip
+      - name: Compila payload
+        if: env.PAYLOAD != ''
+        run: |
+          make -C "$PAYLOAD"
+          cp "$PAYLOAD/ps5monitor.elf" out/
+
+      # ---------- APP ANDROID ----------
       - uses: actions/setup-java@v4
+        if: env.APP != ''
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
+        if: env.APP != ''
         with: { gradle-version: '8.7' }
       - name: Chiave generica
+        if: env.APP != ''
         run: |
           keytool -genkeypair -keystore $RUNNER_TEMP/chiave.jks -alias chiave -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android123 -keypass android123 -dname "CN=Android"
           echo "KS_FILE=$RUNNER_TEMP/chiave.jks" >> $GITHUB_ENV
-      - name: Compila
-        run: cd "$PROG" && gradle assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk $GITHUB_WORKSPACE/PS5Monitor.apk
+      - name: Compila APK
+        if: env.APP != ''
+        run: |
+          cd "$APP" && gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk $GITHUB_WORKSPACE/out/PS5Monitor.apk
+
+      # ---------- RELEASE ----------
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: PS5 Monitor v${{ github.run_number }}
-          files: PS5Monitor.apk
+          files: out/*
