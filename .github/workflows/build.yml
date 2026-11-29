@@ -10,13 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Estrai gli zip (ognuno nella sua cartella)
+      - name: Estrai gli zip (ovunque si trovino)
         run: |
-          for z in *.zip; do [ -f "$z" ] && unzip -o -q "$z" -d "src/${z%.zip}" || true; done
+          echo "== File nella repository =="; find . -not -path './.git/*' -type f | head -50
+          i=0
+          find . -name '*.zip' -not -path './.git/*' -not -path './src/*' -print0 | while IFS= read -r -d '' z; do
+            i=$((i+1)); echo "Estraggo: $z"; unzip -o -q "$z" -d "src/zip$i"
+          done
           M=$(find . -name main.c -not -path './.git/*' | head -n1)
           G=$(find . -name settings.gradle -not -path './.git/*' | head -n1)
-          echo "PAYLOAD=$( [ -n "$M" ] && dirname "$M" )" >> $GITHUB_ENV
-          echo "APP=$( [ -n "$G" ] && dirname "$G" )" >> $GITHUB_ENV
+          echo "main.c trovato in: ${M:-NESSUNO}"
+          echo "settings.gradle trovato in: ${G:-NESSUNO}"
+          [ -n "$M" ] && echo "PAYLOAD=$(dirname "$M")" >> $GITHUB_ENV
+          [ -n "$G" ] && echo "APP=$(dirname "$G")" >> $GITHUB_ENV
+          if [ -z "$M" ] && [ -z "$G" ]; then echo "::error::Nessun progetto trovato: carica PS5Monitor.zip e PS5MonitorApp.zip"; exit 1; fi
           mkdir -p out
 
       # ---------- PAYLOAD PS5 ----------
@@ -58,3 +65,4 @@ jobs:
           tag_name: v${{ github.run_number }}
           name: PS5 Monitor v${{ github.run_number }}
           files: out/*
+          fail_on_unmatched_files: true
