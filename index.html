@@ -41,7 +41,7 @@ footer{margin-top:28px;color:rgba(255,255,255,.4);font-size:.7em}
   <div id="step1">
     <button class="card" onclick="scegli(0)"><div class="ic">🌡️</div><div><b>Temperature</b><span>Monitor FPS, temperature e ventola · porta 8080</span></div></button>
     <button class="card" onclick="scegli(1)"><div class="ic">🚀</div><div><b>Payload</b><span>Invia payload · porta 8084</span></div></button>
-    <button class="card" onclick="scegli(2)"><div class="ic">📁</div><div><b>File manager</b><span>Gestisci i file · porta 8088</span></div></button>
+    <button class="card" onclick="scegli(2)"><div class="ic">📁</div><div><b>File manager</b><span>Gestisci i file · porta 8888</span></div></button>
   </div>
 
   <div id="step2">
@@ -60,7 +60,7 @@ footer{margin-top:28px;color:rgba(255,255,255,.4);font-size:.7em}
 <div id="zoom"><button onclick="z(2)">+</button><button onclick="z(-2)">−</button></div>
 
 <script>
-const S=[{n:'Temperature',ic:'🌡️',p:8080},{n:'Payload',ic:'🚀',p:8084},{n:'File manager',ic:'📁',p:8088}];
+const S=[{n:'Temperature',ic:'🌡️',p:8080},{n:'Payload',ic:'🚀',p:8084},{n:'File manager',ic:'📁',p:8888}];
 let sel=0;
 function L(k,d){try{let v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function W(k,v){try{localStorage.setItem(k,v)}catch(e){}}
